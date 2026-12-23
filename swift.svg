@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="100%" height="100%">
+  <defs>
+    
+    <linearGradient id="metalGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4d0d1a" />
+      <stop offset="28%" stop-color="#2b040c" />
+      <stop offset="48%" stop-color="#9e2a2b" />
+      <stop offset="68%" stop-color="#5a1216" />
+      <stop offset="86%" stop-color="#110406" />
+      <stop offset="100%" stop-color="#050203" />
+    </linearGradient>
+
+    
+    <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35" />
+      <stop offset="40%" stop-color="#ff6b6b" stop-opacity="0.15" />
+      <stop offset="70%" stop-color="#000000" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.5" />
+    </linearGradient>
+
+    
+    <linearGradient id="bevelStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e8d8dc" stop-opacity="0.85" />
+      <stop offset="35%" stop-color="#d69fa6" stop-opacity="0.4" />
+      <stop offset="60%" stop-color="#ff8a8a" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#444444" stop-opacity="0.5" />
+    </linearGradient>
+
+    
+    <filter id="overlapShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="-4" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.65" />
+    </filter>
+  </defs>
+
+  
+  <g transform="translate(155, -2)" filter="url(#overlapShadow)">
+    <text x="500" y="565" font-family="Georgia, &#39;Times New Roman&#39;, serif" font-size="680" font-weight="bold" text-anchor="middle" fill="url(#metalGrad)" stroke="url(#bevelStroke)" stroke-width="6" stroke-linejoin="round">S</text>
+    <text x="500" y="565" font-family="Georgia, &#39;Times New Roman&#39;, serif" font-size="680" font-weight="bold" text-anchor="middle" fill="url(#sheenGrad)">S</text>
+  </g>
+
+  
+  <g transform="translate(20, 0)">
+    <text x="500" y="565" font-family="Georgia, &#39;Times New Roman&#39;, serif" font-size="680" font-weight="bold" text-anchor="middle" fill="url(#metalGrad)" stroke="url(#bevelStroke)" stroke-width="6" stroke-linejoin="round">S</text>
+    <text x="500" y="565" font-family="Georgia, &#39;Times New Roman&#39;, serif" font-size="680" font-weight="bold" text-anchor="middle" fill="url(#sheenGrad)">S</text>
+  </g>
+</svg>

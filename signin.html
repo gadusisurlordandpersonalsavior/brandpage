@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | SwiftSwag</title>
+  <link rel="icon" href="swift.svg">
+  <link rel="stylesheet" href="signin.css" />
+</head>
+<body>
+  <div id="auth-view" class="auth-wrapper">
+    <div class="card">
+      <div style="margin-bottom: 14px;">
+        <a href="index.html" style="color: #cbd5e1; text-decoration: none; font-size: 0.85rem;">&larr; Back to Landing Page</a>
+      </div>
+
+      <div class="tabs">
+        <button id="tab-login" class="tab-btn active" type="button">Login</button>
+        <button id="tab-signup" class="tab-btn" type="button">Sign Up</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form">
+        <h1>Welcome back</h1>
+        <p class="subtitle">Sign in to browse the latest drop.</p>
+
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" required placeholder="you@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••" />
+        </div>
+
+        <button class="btn-primary full-width" type="submit">Log In</button>
+      </form>
+
+      <!-- Signup Form -->
+      <form id="signup-form" class="hidden">
+        <h1>Create account</h1>
+        <p class="subtitle">Join SS Atelier to shop and save your details.</p>
+
+        <div class="form-group">
+          <label for="signup-name">Full Name</label>
+          <input id="signup-name" type="text" required placeholder="Jane Doe" />
+        </div>
+
+        <div class="form-group">
+          <label for="signup-email">Email</label>
+          <input id="signup-email" type="email" required placeholder="you@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label for="signup-phone">Phone Number</label>
+          <input id="signup-phone" type="tel" required placeholder="+234 800 000 0000" />
+        </div>
+
+        <div class="form-group">
+          <label for="signup-password">Password</label>
+          <input id="signup-password" type="password" required minlength="6" placeholder="Min. 6 characters" />
+        </div>
+
+        <button class="btn-primary full-width" type="submit">Sign Up</button>
+      </form>
+
+      <div id="auth-message" class="message"></div>
+    </div>
+  </div>
+
+  <script src="db.js"></script>
+  <script>
+    const tabLogin = document.getElementById("tab-login");
+    const tabSignup = document.getElementById("tab-signup");
+    const loginForm = document.getElementById("login-form");
+    const signupForm = document.getElementById("signup-form");
+
+    function showMsg(elId, text, type = "error") {
+      const el = document.getElementById(elId);
+      el.textContent = text;
+      el.className = `message ${type}`;
+    }
+
+    function clearMsg(elId) {
+      const el = document.getElementById(elId);
+      el.textContent = "";
+      el.className = "message";
+    }
+
+    function switchAuthTab(mode) {
+      clearMsg("auth-message");
+      if (mode === "login") {
+        tabLogin.classList.add("active");
+        tabSignup.classList.remove("active");
+        loginForm.classList.remove("hidden");
+        signupForm.classList.add("hidden");
+      } else {
+        tabSignup.classList.add("active");
+        tabLogin.classList.remove("active");
+        signupForm.classList.remove("hidden");
+        loginForm.classList.add("hidden");
+      }
+    }
+
+    tabLogin.addEventListener("click", () => switchAuthTab("login"));
+    tabSignup.addEventListener("click", () => switchAuthTab("signup"));
+
+    signupForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMsg("auth-message");
+      const res = await LocalDB.signup({
+        fullName: document.getElementById("signup-name").value,
+        email: document.getElementById("signup-email").value,
+        phone: document.getElementById("signup-phone").value,
+        password: document.getElementById("signup-password").value,
+      });
+      if (!res.ok) return showMsg("auth-message", res.error, "error");
+      signupForm.reset();
+      switchAuthTab("login");
+      showMsg("auth-message", "Account created! Please log in.", "success");
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMsg("auth-message");
+      const res = await LocalDB.login({
+        email: document.getElementById("login-email").value,
+        password: document.getElementById("login-password").value,
+      });
+      if (!res.ok) return showMsg("auth-message", res.error, "error");
+      loginForm.reset();
+      window.location.href = "app.html";
+    });
+
+    (async function boot() {
+      await LocalDB.init();
+      if (LocalDB.getCurrentUser()) {
+        window.location.href = "app.html";
+      }
+    })();
+  </script>
+</body>
+</html>

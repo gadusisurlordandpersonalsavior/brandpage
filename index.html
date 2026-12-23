@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwiftSwag | SS Atelier</title>
+  <link rel="icon" href="swift.svg">
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand" style="text-decoration: none;">SS <span>ATELIER</span></a>
+    <div class="nav-links">
+      <a href="#featured" class="nav-btn" style="text-decoration: none;">Collection</a>
+      <a href="app.html" class="nav-btn" style="text-decoration: none;">Shop</a>
+      <a href="signin.html" id="landing-auth-link" class="btn-primary" style="text-decoration: none; padding: 8px 14px;">Sign In</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="panel" style="max-width: 100%; margin-bottom: 36px; padding: 40px 32px;">
+      <div class="product-category">SwiftSwag &bull; Seasonal Drop</div>
+      <h1 style="font-size: clamp(2rem, 4vw, 3rem); margin: 10px 0 14px; line-height: 1.15;">
+        Your Dreams Come To Reality.
+      </h1>
+      <p class="subtitle" style="max-width: 620px; font-size: 1rem; line-height: 1.6; margin-bottom: 24px;">
+        Explore structured outerwear, heavyweight fleece, and tailored essentials crafted for everyday wear.
+      </p>
+      <div class="action-row" style="margin-top: 0;">
+        <a href="signin.html" class="btn-primary" style="text-decoration: none;">Get Started / Sign In</a>
+        <a href="app.html" class="btn-secondary" style="text-decoration: none;">Browse Collection</a>
+      </div>
+    </section>
+
+    <section id="featured">
+      <div class="page-header">
+        <div>
+          <h2>Featured Pieces</h2>
+          <p class="subtitle" style="margin-bottom: 0;">Preview current pieces or open the shop to inspect sizes and details.</p>
+        </div>
+      </div>
+      <div id="landing-grid" class="product-grid"></div>
+    </section>
+  </main>
+
+  <script src="db.js"></script>
+  <script>
+    (async function initLanding() {
+      await LocalDB.init();
+
+      const currentUser = LocalDB.getCurrentUser();
+      const authLink = document.getElementById("landing-auth-link");
+      if (currentUser) {
+        authLink.textContent = "Open App";
+        authLink.href = "app.html";
+      }
+
+      const grid = document.getElementById("landing-grid");
+      const products = LocalDB.getProducts();
+      grid.innerHTML = "";
+
+      products.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `
+          <img src="${item.image}" alt="${item.name}" />
+          <div class="product-info">
+            <div class="product-category">${item.category}</div>
+            <div class="product-title">${item.name}</div>
+            <div class="product-price">$${item.price.toFixed(2)}</div>
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          window.location.href = `app.html?product=${encodeURIComponent(item.id)}`;
+        });
+        grid.appendChild(card);
+      });
+    })();
+  </script>
+</body>
+</html>

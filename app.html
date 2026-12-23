@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Storefront | SwiftSwag</title>
+  <link rel="icon" href="swift.svg">
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <audio id="bg-music" preload="auto"></audio>
+
+  <script>
+    // Add as many songs as you want here
+    const playlist = [
+      "music/style.mp3",
+      "music/Txmmyily_-_Lalakula_feat._Famous_Pluto_Zaylevelten.mp3",
+      "music/05-Famous_Pluto_-_Chose_Me_feat._Zaylevelten.mp3",
+      "music/Zaylevelten_-_Wuse_Tu_feat._MaVo.mp3"
+    ];
+
+    const audio = document.getElementById("bg-music");
+    let currentTrack = 0;
+
+    audio.volume = 0.11;
+    audio.src = playlist[currentTrack];
+
+    // Move to the next song when the current one ends, looping back to 0 at the end
+    audio.addEventListener("ended", () => {
+      currentTrack = (currentTrack + 1) % playlist.length;
+      audio.src = playlist[currentTrack];
+      audio.play().catch((err) => console.error("Playback failed:", err));
+    });
+
+    // Try to autoplay immediately; if the browser blocks it, start on first user interaction
+    const tryPlay = () => {
+      audio.play().catch(() => {
+        const startOnInteract = () => {
+          audio.play();
+          document.removeEventListener("click", startOnInteract);
+          document.removeEventListener("keydown", startOnInteract);
+          document.removeEventListener("touchstart", startOnInteract);
+        };
+
+        document.addEventListener("click", startOnInteract);
+        document.addEventListener("keydown", startOnInteract);
+        document.addEventListener("touchstart", startOnInteract);
+      });
+    };
+
+    tryPlay();
+  </script>
+
+  <div id="app-view">
+    <nav class="navbar">
+      <div id="nav-brand" class="brand">SS <span>ATELIER</span></div>
+      <div class="nav-links">
+        <button id="nav-home" class="nav-btn active" type="button">Home</button>
+        <button id="nav-cart" class="nav-btn" type="button">Cart (<span id="cart-count">0</span>)</button>
+        <button id="nav-profile" class="nav-btn" type="button">Profile</button>
+        <button id="nav-admin" class="nav-btn hidden" type="button">Admin Panel</button>
+        <select id="currency-select" aria-label="Currency" style="width: auto; padding: 7px 10px; font-size: 0.85rem; background: rgba(15, 23, 42, 0.85);">
+          <option value="USD">USD ($)</option>
+          <option value="NGN">NGN (₦)</option>
+        </select>
+        <button id="nav-logout" class="btn-secondary" type="button" style="padding: 7px 12px;">Log Out</button>
+      </div>
+    </nav>
+
+    <main class="container">
+      <!-- HOME PAGE (Clothing Grid) -->
+      <section id="home-page">
+        <div class="page-header">
+          <div>
+            <h1>Latest Collection</h1>
+            <p id="rate-caption" class="subtitle" style="margin-bottom: 0;">Click any piece to view details and select your size.</p>
+          </div>
+          <span id="welcome-user" class="subtitle" style="margin-bottom: 0;"></span>
+        </div>
+
+        <form id="search-filter-form" class="panel" style="max-width: 100%; padding: 18px 20px; margin-bottom: 22px;">
+          <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+            <div class="form-group" style="margin-bottom: 0; flex: 2; min-width: 220px;">
+              <label for="search-input">Search Listings (Required for Search)</label>
+              <input
+                id="search-input"
+                type="text"
+                required
+                placeholder="Search by name, category, or description (e.g., bomber, hoodie, 500gsm)..."
+              />
+            </div>
+            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 160px;">
+              <label for="category-filter">Category</label>
+              <select id="category-filter" style="background: rgba(15, 23, 42, 0.85);">
+                <option value="ALL">All Categories</option>
+              </select>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn-primary" type="submit" style="padding: 11px 16px;">Search</button>
+              <button id="search-reset-btn" class="btn-secondary" type="button" style="padding: 11px 14px;">Show All</button>
+            </div>
+          </div>
+          <div id="search-message" class="message" style="margin-top: 10px;"></div>
+        </form>
+
+        <div id="product-grid" class="product-grid"></div>
+      </section>
+
+      <!-- INDIVIDUAL PRODUCT PAGE -->
+      <section id="product-page" class="hidden">
+        <button id="back-to-home" class="btn-secondary" type="button">&larr; Back to Shop</button>
+        <div id="product-detail-container"></div>
+      </section>
+
+      <!-- CART PAGE -->
+      <section id="cart-page" class="hidden">
+        <div class="page-header">
+          <div>
+            <h1>Your Cart</h1>
+            <p class="subtitle" style="margin-bottom: 0;">Review your items, adjust quantities, or transfer to complete your order.</p>
+          </div>
+          <button id="cart-continue-btn" class="btn-secondary" type="button">&larr; Continue Shopping</button>
+        </div>
+
+        <div class="panel" style="max-width: 820px;">
+          <div id="cart-items-list" class="admin-list" style="margin-top: 0;"></div>
+
+          <div id="cart-summary" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.12);">
+            <div class="two-col" style="margin-bottom: 16px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="checkout-gateway">Payment Method</label>
+                <select id="checkout-gateway" disabled style="opacity: 0.9;">
+                  <option value="bank_transfer">Bank Transfer (Opay)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="checkout-currency">Checkout Currency</label>
+                <select id="checkout-currency">
+                  <option value="NGN">NGN (₦)</option>
+                  <option value="USD">USD ($)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Bank Transfer Details Box -->
+            <div style="margin-bottom: 20px; padding: 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(34, 197, 94, 0.35);">
+              <div style="font-size: 0.85rem; color: #86efac; font-weight: 600; margin-bottom: 8px;">
+                Transfer to this account to pay:
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; font-size: 0.94rem;">
+                <div>
+                  <span style="color: #94a3b8; font-size: 0.78rem; display: block;">Bank Name</span>
+                  <strong>Opay</strong>
+                </div>
+                <div>
+                  <span style="color: #94a3b8; font-size: 0.78rem; display: block;">Account Name</span>
+                  <strong>Valentina Dike</strong>
+                </div>
+                <div>
+                  <span style="color: #94a3b8; font-size: 0.78rem; display: block;">Account Number</span>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <strong id="bank-acct-num" style="letter-spacing: 0.05em;">9139988136</strong>
+                    <button id="copy-acct-btn" class="btn-secondary" type="button" style="padding: 3px 8px; font-size: 0.74rem;">Copy</button>
+                  </div>
+                </div>
+              </div>
+              <p style="color: #cbd5e1; font-size: 0.82rem; margin-top: 10px;">
+                After making the transfer, click <strong>I Have Paid &amp; Send Receipt on WhatsApp</strong> below to place your order and send your payment screenshot to confirm.
+              </p>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+              <div style="min-width: 240px;">
+                <div style="display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.9rem; margin-bottom: 4px;">
+                  <span>Subtotal:</span>
+                  <span id="cart-subtotal">$0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.9rem; margin-bottom: 6px;">
+                  <span>Tax &amp; Transfer Fees (10%):</span>
+                  <span id="cart-fees">$0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.12);">
+                  <span style="color: #e2e8f0; font-weight: 600;">Total Due:</span>
+                  <span id="cart-total" style="font-size: 1.5rem; font-weight: 700; color: #fb7185;">$0.00</span>
+                </div>
+              </div>
+              <div class="action-row" style="margin-top: 0;">
+                <button id="cart-clear-btn" class="btn-danger" type="button">Clear Cart</button>
+                <button id="cart-checkout-btn" class="btn-primary" type="button">I Have Paid &amp; Send Receipt on WhatsApp</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="cart-message" class="message"></div>
+        </div>
+      </section>
+
+      <!-- PROFILE PAGE -->
+      <section id="profile-page" class="hidden">
+        <div class="panel">
+          <h1>Your Profile</h1>
+          <p class="subtitle">Manage your account information</p>
+
+          <form id="profile-form">
+            <h3 class="section-title">Account Information</h3>
+            <div class="two-col">
+              <div class="form-group">
+                <label for="prof-name">Account Name</label>
+                <input id="prof-name" type="text" required />
+              </div>
+              <div class="form-group">
+                <label for="prof-phone">Phone Number</label>
+                <input id="prof-phone" type="tel" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="prof-email">Email (read-only)</label>
+              <input id="prof-email" type="email" disabled style="opacity: 0.65;" />
+            </div>
+
+            <div class="form-group">
+              <label for="prof-address">Shipping Address</label>
+              <input id="prof-address" type="text" placeholder="Street, City, State" />
+            </div>
+
+            <button class="btn-primary" type="submit">Save Profile Changes</button>
+          </form>
+
+          <div id="profile-message" class="message"></div>
+
+          <h3 class="section-title" style="margin-top: 32px;">Order History</h3>
+          <div id="order-history-list" class="admin-list" style="margin-top: 12px;"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN PANEL -->
+      <section id="admin-page" class="hidden">
+        <div class="panel" style="max-width: 900px;">
+          <!-- EXCHANGE RATE SETTINGS -->
+          <h3 class="section-title" style="margin-top: 0;">Store Exchange Rate</h3>
+          <form id="admin-rate-form" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 24px;">
+            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 220px;">
+              <label for="admin-usd-ngn-rate">1 USD ($) in NGN (₦)</label>
+              <input id="admin-usd-ngn-rate" type="number" step="0.01" min="1" required />
+            </div>
+            <button class="btn-primary" type="submit">Save Rate</button>
+          </form>
+          <div id="admin-rate-message" class="message" style="margin-top: -12px; margin-bottom: 18px;"></div>
+
+          <h1 id="admin-form-title">Add New Listing</h1>
+          <p class="subtitle">Only the Admin account can add, edit, adjust pricing/stock, or delete clothes.</p>
+
+          <form id="admin-product-form">
+            <input id="prod-id" type="hidden" />
+            <div class="two-col">
+              <div class="form-group">
+                <label for="prod-name">Item Name</label>
+                <input id="prod-name" type="text" required placeholder="e.g., Crimson Bomber" />
+              </div>
+              <div class="form-group">
+                <label for="prod-category">Category</label>
+                <input id="prod-category" type="text" required placeholder="Outerwear / Tops / Bottoms" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="form-group">
+                <label for="prod-price">Price (USD $)</label>
+                <input id="prod-price" type="number" step="0.01" min="0" required placeholder="95.00" />
+              </div>
+              <div class="form-group">
+                <label for="prod-sizes">Sizes (comma-separated)</label>
+                <input id="prod-sizes" type="text" required value="S, M, L, XL" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="form-group">
+                <label for="prod-availability">Availability</label>
+                <select id="prod-availability">
+                  <option value="true">Available (In Stock)</option>
+                  <option value="false">Unavailable (Out of Stock)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="prod-stock">Stock Quantity</label>
+                <input id="prod-stock" type="number" step="1" min="0" required value="10" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="prod-image">Image URL</label>
+              <input id="prod-image" type="url" required placeholder="https://..." />
+            </div>
+
+            <div class="form-group">
+              <label for="prod-desc">Description</label>
+              <textarea id="prod-desc" rows="3" required placeholder="Describe the fit, material, and details..."></textarea>
+            </div>
+
+            <div class="action-row">
+              <button id="admin-submit-btn" class="btn-primary" type="submit">Add Listing</button>
+              <button id="admin-cancel-btn" class="btn-secondary hidden" type="button">Cancel Edit</button>
+            </div>
+          </form>
+
+          <div id="admin-message" class="message"></div>
+
+          <h3 class="section-title" style="margin-top: 28px;">Manage Existing Listings (Quick Edit Price &amp; Stock)</h3>
+          <div id="admin-product-list" class="admin-list"></div>
+
+          <h3 class="section-title" style="margin-top: 36px;">All Customer Orders</h3>
+          <div id="admin-orders-list" class="admin-list" style="margin-top: 12px;"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="db.js"></script>
+  <script>
+    const BANK_NAME = "Opay";
+    const BANK_ACCOUNT_NUMBER = "9139988136";
+    const BANK_ACCOUNT_NAME = "Valentina Dike";
+    const WHATSAPP_NUMBER = "2349060484674";
+    const TAX_AND_FEE_RATE = LocalDB.getTaxAndFeeRate(); // 0.10 (10%)
+
+    let currentUser = null;
+    let activeProductId = null;
+
+    const pages = {
+      home: document.getElementById("home-page"),
+      product: document.getElementById("product-page"),
+      cart: document.getElementById("cart-page"),
+      profile: document.getElementById("profile-page"),
+      admin: document.getElementById("admin-page"),
+    };
+
+    const navBtns = {
+      home: document.getElementById("nav-home"),
+      cart: document.getElementById("nav-cart"),
+      profile: document.getElementById("nav-profile"),
+      admin: document.getElementById("nav-admin"),
+    };
+
+    const currencySelect = document.getElementById("currency-select");
+    const checkoutCurrencySelect = document.getElementById("checkout-currency");
+    const searchForm = document.getElementById("search-filter-form");
+    const searchInput = document.getElementById("search-input");
+    const categoryFilter = document.getElementById("category-filter");
+    const searchResetBtn = document.getElementById("search-reset-btn");
+
+    function showMsg(elId, text, type = "error") {
+      const el = document.getElementById(elId);
+      el.textContent = text;
+      el.className = `message ${type}`;
+    }
+
+    function clearMsg(elId) {
+      const el = document.getElementById(elId);
+      el.textContent = "";
+      el.className = "message";
+    }
+
+    function updateCartBadge() {
+      const badge = document.getElementById("cart-count");
+      if (badge) badge.textContent = LocalDB.getCartCount();
+    }
+
+    function updateRateCaption() {
+      const caption = document.getElementById("rate-caption");
+      if (!caption) return;
+      const rate = LocalDB.getUsdToNgnRate();
+      caption.textContent = `Click any piece to view details and select your size. (Rate: $1.00 = ₦${rate.toLocaleString("en-NG")})`;
+    }
+
+    async function syncCurrencyUI() {
+      const curr = LocalDB.getCurrency();
+      currencySelect.value = curr;
+      checkoutCurrencySelect.value = curr;
+      updateRateCaption();
+
+      if (!pages.home.classList.contains("hidden")) renderProducts();
+      if (!pages.product.classList.contains("hidden") && activeProductId) openProductPage(activeProductId);
+      if (!pages.cart.classList.contains("hidden")) renderCart();
+      if (!pages.profile.classList.contains("hidden")) await renderOrderHistory();
+      if (!pages.admin.classList.contains("hidden")) {
+        renderAdminRate();
+        renderAdminList();
+        await renderAdminOrders();
+      }
+    }
+
+    currencySelect.addEventListener("change", async (e) => {
+      LocalDB.setCurrency(e.target.value);
+      await syncCurrencyUI();
+    });
+
+    checkoutCurrencySelect.addEventListener("change", async (e) => {
+      LocalDB.setCurrency(e.target.value);
+      await syncCurrencyUI();
+    });
+
+    document.getElementById("copy-acct-btn").addEventListener("click", async () => {
+      const btn = document.getElementById("copy-acct-btn");
+      try {
+        await navigator.clipboard.writeText(BANK_ACCOUNT_NUMBER);
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      } catch {
+        btn.textContent = "Copy Failed";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      }
+    });
+
+    async function navigate(pageName) {
+      if (pageName === "admin" && (!currentUser || currentUser.role !== "admin")) return;
+
+      Object.values(pages).forEach((p) => p.classList.add("hidden"));
+      Object.values(navBtns).forEach((b) => b.classList.remove("active"));
+
+      pages[pageName].classList.remove("hidden");
+      if (navBtns[pageName]) navBtns[pageName].classList.add("active");
+
+      if (pageName === "home") {
+        await LocalDB.refreshProducts();
+        populateCategoryOptions();
+        renderProducts();
+      }
+      if (pageName === "cart") {
+        await LocalDB.refreshProducts();
+        renderCart();
+      }
+      if (pageName === "profile") {
+        populateProfile();
+        await renderOrderHistory();
+      }
+      if (pageName === "admin") {
+        await LocalDB.refreshProducts();
+        renderAdminRate();
+        renderAdminList();
+        await renderAdminOrders();
+      }
+    }
+
+    document.getElementById("nav-brand").addEventListener("click", () => navigate("home"));
+    navBtns.home.addEventListener("click", () => navigate("home"));
+    navBtns.cart.addEventListener("click", () => navigate("cart"));
+    navBtns.profile.addEventListener("click", () => navigate("profile"));
+    navBtns.admin.addEventListener("click", () => navigate("admin"));
+    document.getElementById("back-to-home").addEventListener("click", () => navigate("home"));
+    document.getElementById("cart-continue-btn").addEventListener("click", () => navigate("home"));
+
+    document.getElementById("nav-logout").addEventListener("click", () => {
+      LocalDB.logout();
+      currentUser = null;
+      window.location.href = "signin.html";
+    });
+
+    function populateCategoryOptions() {
+      const prev = categoryFilter.value || "ALL";
+      const products = LocalDB.getProducts();
+      const categories = Array.from(
+        new Set(products.map((p) => (p.category || "").trim()).filter(Boolean))
+      );
+
+      categoryFilter.innerHTML = `<option value="ALL">All Categories</option>`;
+      categories.forEach((cat) => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        categoryFilter.appendChild(opt);
+      });
+
+      categoryFilter.value = categories.includes(prev) ? prev : "ALL";
+    }
+
+    function getAvailabilityMeta(item) {
+      if (!item.inStock || item.stock <= 0) {
+        return { available: false, label: "Out of Stock", color: "#fca5a5" };
+      }
+      if (item.stock <= 5) {
+        return { available: true, label: `Low Stock (${item.stock} left)`, color: "#fcd34d" };
+      }
+      return { available: true, label: `In Stock (${item.stock} available)`, color: "#86efac" };
+    }
+
+    function renderProducts() {
+      clearMsg("search-message");
+      const grid = document.getElementById("product-grid");
+      const allProducts = LocalDB.getProducts();
+      const query = (searchInput.value || "").trim().toLowerCase();
+      const selectedCat = categoryFilter.value || "ALL";
+
+      const filtered = allProducts.filter((item) => {
+        const matchesCat = selectedCat === "ALL" || item.category === selectedCat;
+        const haystack = `${item.name} ${item.category} ${item.description}`.toLowerCase();
+        const matchesQuery = !query || haystack.includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      grid.innerHTML = "";
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="subtitle">No pieces match your search or category filter.</p>`;
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const status = getAvailabilityMeta(item);
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `
+          <img src="${item.image}" alt="${item.name}" style="${status.available ? "" : "opacity: 0.55;"}" />
+          <div class="product-info">
+            <div class="product-category">${item.category}</div>
+            <div class="product-title">${item.name}</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div class="product-price">${LocalDB.formatMoney(item.price)}</div>
+              <span style="font-size: 0.78rem; color: ${status.color}; font-weight: 600;">${status.label}</span>
+            </div>
+          </div>
+        `;
+        card.addEventListener("click", () => openProductPage(item.id));
+        grid.appendChild(card);
+      });
+    }
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (!q) {
+        searchInput.focus();
+        return showMsg("search-message", "Search is required—enter a keyword to search.", "error");
+      }
+      renderProducts();
+    });
+
+    searchInput.addEventListener("input", () => {
+      renderProducts();
+    });
+
+    categoryFilter.addEventListener("change", () => {
+      renderProducts();
+    });
+
+    searchResetBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      categoryFilter.value = "ALL";
+      clearMsg("search-message");
+      renderProducts();
+    });
+
+    function openProductPage(id) {
+      const item = LocalDB.getProductById(id);
+      if (!item) return;
+      activeProductId = item.id;
+
+      const container = document.getElementById("product-detail-container");
+      const isAdmin = currentUser && currentUser.role === "admin";
+      const status = getAvailabilityMeta(item);
+      let selectedSize = item.sizes[0] || "M";
+
+      container.innerHTML = `
+        <div class="detail-layout">
+          <img class="detail-img" src="${item.image}" alt="${item.name}" style="${status.available ? "" : "opacity: 0.6;"}" />
+          <div>
+            <div class="product-category">${item.category}</div>
+            <h1 style="margin: 6px 0;">${item.name}</h1>
+            <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px;">
+              <div class="product-price" style="font-size: 1.5rem;">${LocalDB.formatMoney(item.price)}</div>
+              <span style="font-size: 0.88rem; color: ${status.color}; font-weight: 600;">${status.label}</span>
+            </div>
+            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 18px;">${item.description}</p>
+
+            <label>Select Size</label>
+            <div id="size-options" class="size-list"></div>
+
+            <div class="action-row">
+              <button id="buy-btn" class="btn-primary" type="button" ${status.available ? "" : "disabled style=\"opacity: 0.5; cursor: not-allowed;\""}>
+                ${status.available ? "Add to Bag / Buy" : "Out of Stock"}
+              </button>
+              ${
+                isAdmin
+                  ? `<button id="quick-edit-btn" class="btn-secondary" type="button">Edit Listing</button>
+                     <button id="quick-del-btn" class="btn-danger" type="button">Delete</button>`
+                  : ""
+              }
+            </div>
+            <div id="product-msg" class="message"></div>
+          </div>
+        </div>
+      `;
+
+      const sizeOptions = document.getElementById("size-options");
+      item.sizes.forEach((sz, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "size-pill" + (idx === 0 ? " active" : "");
+        btn.textContent = sz;
+        btn.addEventListener("click", () => {
+          sizeOptions.querySelectorAll(".size-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedSize = sz;
+        });
+        sizeOptions.appendChild(btn);
+      });
+
+      document.getElementById("buy-btn").addEventListener("click", () => {
+        const res = LocalDB.addToCart(item, selectedSize, 1);
+        if (!res.ok) return showMsg("product-msg", res.error, "error");
+        updateCartBadge();
+        showMsg("product-msg", `Added "${item.name}" (Size ${selectedSize}) to your cart!`, "success");
+      });
+
+      if (isAdmin) {
+        document.getElementById("quick-edit-btn").addEventListener("click", async () => {
+          await navigate("admin");
+          loadProductIntoAdminForm(item);
+        });
+        document.getElementById("quick-del-btn").addEventListener("click", async () => {
+          if (confirm(`Delete "${item.name}"?`)) {
+            const res = await LocalDB.deleteProduct(item.id);
+            if (!res.ok) return alert(res.error);
+            await navigate("home");
+          }
+        });
+      }
+
+      navigate("product");
+    }
+
+    function renderCart() {
+      clearMsg("cart-message");
+      const list = document.getElementById("cart-items-list");
+      const subtotalEl = document.getElementById("cart-subtotal");
+      const feesEl = document.getElementById("cart-fees");
+      const totalEl = document.getElementById("cart-total");
+      const summaryEl = document.getElementById("cart-summary");
+      const cart = LocalDB.getCart();
+      const currency = LocalDB.getCurrency();
+      checkoutCurrencySelect.value = currency;
+
+      updateCartBadge();
+      list.innerHTML = "";
+
+      if (cart.length === 0) {
+        list.innerHTML = `<p class="subtitle" style="margin: 12px 0;">Your cart is empty.</p>`;
+        subtotalEl.textContent = LocalDB.formatMoney(0, currency);
+        feesEl.textContent = LocalDB.formatMoney(0, currency);
+        totalEl.textContent = LocalDB.formatMoney(0, currency);
+        summaryEl.style.display = "none";
+        return;
+      }
+
+      summaryEl.style.display = "block";
+      let subtotalUsd = 0;
+
+      cart.forEach((item) => {
+        const liveProduct = LocalDB.getProductById(item.productId);
+        const unitPrice = liveProduct ? liveProduct.price : item.price;
+        const lineUsd = unitPrice * item.qty;
+        subtotalUsd += lineUsd;
+
+        const row = document.createElement("div");
+        row.className = "admin-row";
+        row.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <img src="${item.image}" alt="${item.name}" style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px;" />
+            <div>
+              <strong>${item.name}</strong>
+              <div style="font-size: 0.85rem; color: #94a3b8;">Size: ${item.size} &bull; ${LocalDB.formatMoney(unitPrice, currency)} each</div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <button class="btn-secondary qty-dec" type="button" style="padding: 6px 10px;">-</button>
+            <span style="min-width: 24px; text-align: center; font-weight: 600;">${item.qty}</span>
+            <button class="btn-secondary qty-inc" type="button" style="padding: 6px 10px;">+</button>
+            <span style="min-width: 84px; text-align: right; font-weight: 700; color: #fb7185;">${LocalDB.formatMoney(lineUsd, currency)}</span>
+            <button class="btn-danger remove-item" type="button" style="padding: 6px 10px;">Remove</button>
+          </div>
+        `;
+
+        row.querySelector(".qty-dec").addEventListener("click", () => {
+          LocalDB.updateCartQty(item.productId, item.size, -1);
+          renderCart();
+        });
+        row.querySelector(".qty-inc").addEventListener("click", () => {
+          const res = LocalDB.updateCartQty(item.productId, item.size, 1);
+          if (!res.ok) return showMsg("cart-message", res.error, "error");
+          renderCart();
+        });
+        row.querySelector(".remove-item").addEventListener("click", () => {
+          LocalDB.removeFromCart(item.productId, item.size);
+          renderCart();
+        });
+
+        list.appendChild(row);
+      });
+
+      const feesUsd = Number((subtotalUsd * TAX_AND_FEE_RATE).toFixed(2));
+      const grandTotalUsd = Number((subtotalUsd + feesUsd).toFixed(2));
+
+      subtotalEl.textContent = LocalDB.formatMoney(subtotalUsd, currency);
+      feesEl.textContent = LocalDB.formatMoney(feesUsd, currency);
+      totalEl.textContent = LocalDB.formatMoney(grandTotalUsd, currency);
+    }
+
+    document.getElementById("cart-clear-btn").addEventListener("click", () => {
+      LocalDB.clearCart();
+      renderCart();
+    });
+
+    document.getElementById("cart-checkout-btn").addEventListener("click", async () => {
+      clearMsg("cart-message");
+      const cart = LocalDB.getCart();
+      if (cart.length === 0) return;
+
+      const currency = LocalDB.setCurrency(checkoutCurrencySelect.value);
+      await syncCurrencyUI();
+
+      const transferRef = "OPAY-" + Date.now();
+      const res = await LocalDB.createOrder(currentUser, cart, {
+        currency,
+        paymentMethod: `Bank Transfer (${BANK_NAME} - ${BANK_ACCOUNT_NUMBER})`,
+        paymentReference: transferRef,
+        status: "Awaiting Confirmation",
+      });
+
+      if (!res.ok) return showMsg("cart-message", res.error, "error");
+
+      renderCart();
+
+      const formattedTotal = LocalDB.formatMoney(res.order.total, currency);
+      const itemLines = res.order.items
+        .map((i) => `- ${i.qty}x ${i.name} (Size ${i.size})`)
+        .join("\n");
+
+      const waMessage = [
+        `Hello ${BANK_ACCOUNT_NAME}, I have just made a transfer for my SwiftSwag order.`,
+        ``,
+        `*Order ID:* ${res.order.id}`,
+        `*Reference:* ${transferRef}`,
+        `*Name:* ${currentUser.fullName}`,
+        `*Email:* ${currentUser.email}`,
+        `*Items:*`,
+        itemLines,
+        `*Total Paid:* ${formattedTotal}`,
+        `*Bank:* ${BANK_NAME} (${BANK_ACCOUNT_NUMBER})`,
+        ``,
+        `I will attach my payment receipt below to confirm.`
+      ].join("\n");
+
+      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+
+      showMsg(
+        "cart-message",
+        `Order ${res.order.id} placed (${formattedTotal})! Redirecting you to WhatsApp to send your receipt...`,
+        "success"
+      );
+
+      setTimeout(() => {
+        window.location.href = waUrl;
+      }, 900);
+    });
+
+    function populateProfile() {
+      clearMsg("profile-message");
+      document.getElementById("prof-name").value = currentUser.fullName || "";
+      document.getElementById("prof-phone").value = currentUser.phone || "";
+      document.getElementById("prof-email").value = currentUser.email || "";
+      document.getElementById("prof-address").value = currentUser.address || "";
+    }
+
+    async function renderOrderHistory() {
+      const list = document.getElementById("order-history-list");
+      const orders = await LocalDB.getOrdersByUser(currentUser.id);
+      const displayCurrency = LocalDB.getCurrency();
+      list.innerHTML = "";
+
+      if (orders.length === 0) {
+        list.innerHTML = `<p class="subtitle" style="margin: 4px 0;">You haven't placed any orders yet.</p>`;
+        return;
+      }
+
+      orders.forEach((order) => {
+        const dateStr = new Date(order.createdAt).toLocaleString();
+        const itemsHtml = order.items
+          .map(
+            (i) =>
+              `<div style="font-size: 0.85rem; color: #cbd5e1;">${i.qty}x ${i.name} (Size ${i.size}) — ${LocalDB.formatMoney(i.price * i.qty, displayCurrency)}</div>`
+          )
+          .join("");
+
+        const row = document.createElement("div");
+        row.className = "admin-row";
+        row.style.flexDirection = "column";
+        row.style.alignItems = "stretch";
+        row.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+            <strong>${order.id}</strong>
+            <span style="font-size: 0.8rem; color: #86efac;">${order.status} &bull; ${dateStr}</span>
+          </div>
+          <div style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px;">
+            ${order.paymentMethod || "Bank Transfer"}${order.paymentReference ? ` &bull; Ref: ${order.paymentReference}` : ""}
+          </div>
+          ${itemsHtml}
+          <div style="margin-top: 8px; text-align: right; font-size: 0.85rem; color: #94a3b8;">
+            ${order.subtotal !== undefined ? `Subtotal: ${LocalDB.formatMoney(order.subtotal, displayCurrency)} &bull; Tax &amp; Fees (10%): ${LocalDB.formatMoney(order.taxAndFees || 0, displayCurrency)}<br/>` : ""}
+            <span style="font-size: 1rem; font-weight: 700; color: #fb7185;">
+              Total: ${LocalDB.formatMoney(order.total, displayCurrency)}
+            </span>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("profile-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const res = LocalDB.updateProfile(currentUser.id, {
+        fullName: document.getElementById("prof-name").value,
+        phone: document.getElementById("prof-phone").value,
+        address: document.getElementById("prof-address").value,
+        payment: currentUser.payment || {},
+      });
+      if (!res.ok) return showMsg("profile-message", res.error, "error");
+      currentUser = res.user;
+      document.getElementById("welcome-user").textContent =
+        `Signed in as ${currentUser.fullName} (${currentUser.role})`;
+      showMsg("profile-message", "Profile updated.", "success");
+    });
+
+    function renderAdminRate() {
+      const rateInput = document.getElementById("admin-usd-ngn-rate");
+      if (rateInput) rateInput.value = LocalDB.getUsdToNgnRate();
+    }
+
+    document.getElementById("admin-rate-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMsg("admin-rate-message");
+      const val = document.getElementById("admin-usd-ngn-rate").value;
+      const ok = await LocalDB.setUsdToNgnRate(val);
+      if (!ok) {
+        return showMsg("admin-rate-message", "Enter a valid positive exchange rate.", "error");
+      }
+      await syncCurrencyUI();
+      showMsg("admin-rate-message", `Exchange rate updated to $1.00 = ₦${Number(val).toLocaleString("en-NG")}.`, "success");
+    });
+
+    function resetAdminForm() {
+      document.getElementById("prod-id").value = "";
+      document.getElementById("admin-product-form").reset();
+      document.getElementById("prod-sizes").value = "S, M, L, XL";
+      document.getElementById("prod-availability").value = "true";
+      document.getElementById("prod-stock").value = "10";
+      document.getElementById("admin-form-title").textContent = "Add New Listing";
+      document.getElementById("admin-submit-btn").textContent = "Add Listing";
+      document.getElementById("admin-cancel-btn").classList.add("hidden");
+    }
+
+    function loadProductIntoAdminForm(item) {
+      document.getElementById("prod-id").value = item.id;
+      document.getElementById("prod-name").value = item.name;
+      document.getElementById("prod-category").value = item.category;
+      document.getElementById("prod-price").value = item.price;
+      document.getElementById("prod-sizes").value = item.sizes.join(", ");
+      document.getElementById("prod-availability").value = String(Boolean(item.inStock));
+      document.getElementById("prod-stock").value = item.stock ?? 0;
+      document.getElementById("prod-image").value = item.image;
+      document.getElementById("prod-desc").value = item.description;
+      document.getElementById("admin-form-title").textContent = "Edit Listing";
+      document.getElementById("admin-submit-btn").textContent = "Update Listing";
+      document.getElementById("admin-cancel-btn").classList.remove("hidden");
+    }
+
+    document.getElementById("admin-cancel-btn").addEventListener("click", resetAdminForm);
+
+    document.getElementById("admin-product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMsg("admin-message");
+      const id = document.getElementById("prod-id").value;
+      const payload = {
+        name: document.getElementById("prod-name").value,
+        category: document.getElementById("prod-category").value,
+        price: document.getElementById("prod-price").value,
+        sizes: document.getElementById("prod-sizes").value,
+        inStock: document.getElementById("prod-availability").value === "true",
+        stock: Number(document.getElementById("prod-stock").value),
+        image: document.getElementById("prod-image").value,
+        description: document.getElementById("prod-desc").value,
+      };
+
+      const res = id ? await LocalDB.updateProduct(id, payload) : await LocalDB.addProduct(payload);
+      if (!res.ok) return showMsg("admin-message", res.error, "error");
+
+      resetAdminForm();
+      renderAdminList();
+      showMsg("admin-message", id ? "Listing updated." : "New listing added.", "success");
+    });
+
+    function renderAdminList() {
+      const list = document.getElementById("admin-product-list");
+      const products = LocalDB.getProducts();
+      const displayCurrency = LocalDB.getCurrency();
+      list.innerHTML = "";
+
+      products.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "admin-row";
+        row.style.flexDirection = "column";
+        row.style.alignItems = "stretch";
+        row.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div>
+              <strong>${item.name}</strong>
+              <div style="font-size: 0.85rem; color: #94a3b8;">
+                ${item.category} &bull; ${LocalDB.formatMoney(item.price, displayCurrency)}
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn-secondary edit-btn" type="button" style="padding: 6px 12px;">Full Edit</button>
+              <button class="btn-danger del-btn" type="button" style="padding: 6px 12px;">Delete</button>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
+            <div style="flex: 1; min-width: 110px;">
+              <label style="font-size: 0.75rem;">Price (USD $)</label>
+              <input class="quick-price" type="number" step="0.01" min="0" value="${item.price}" style="padding: 7px 10px; font-size: 0.86rem;" />
+            </div>
+            <div style="flex: 1; min-width: 140px;">
+              <label style="font-size: 0.75rem;">Availability</label>
+              <select class="quick-availability" style="padding: 7px 10px; font-size: 0.86rem; background: rgba(15, 23, 42, 0.85);">
+                <option value="true" ${item.inStock ? "selected" : ""}>Available</option>
+                <option value="false" ${!item.inStock ? "selected" : ""}>Out of Stock</option>
+              </select>
+            </div>
+            <div style="flex: 1; min-width: 100px;">
+              <label style="font-size: 0.75rem;">Stock Qty</label>
+              <input class="quick-stock" type="number" step="1" min="0" value="${item.stock}" style="padding: 7px 10px; font-size: 0.86rem;" />
+            </div>
+            <button class="btn-primary quick-save-btn" type="button" style="padding: 8px 14px; font-size: 0.86rem;">Save</button>
+          </div>
+        `;
+
+        row.querySelector(".quick-save-btn").addEventListener("click", async () => {
+          const newPrice = row.querySelector(".quick-price").value;
+          const newInStock = row.querySelector(".quick-availability").value === "true";
+          const newStock = row.querySelector(".quick-stock").value;
+
+          const res = await LocalDB.quickUpdateProduct(item.id, {
+            price: newPrice,
+            inStock: newInStock,
+            stock: newStock,
+          });
+
+          if (!res.ok) return showMsg("admin-message", res.error, "error");
+          renderAdminList();
+          showMsg("admin-message", `Updated "${item.name}" — $${Number(newPrice).toFixed(2)}, ${newInStock ? "Available" : "Out of Stock"} (${newStock} units).`, "success");
+        });
+
+        row.querySelector(".edit-btn").addEventListener("click", () => {
+          loadProductIntoAdminForm(item);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        row.querySelector(".del-btn").addEventListener("click", async () => {
+          if (confirm(`Delete "${item.name}"?`)) {
+            const res = await LocalDB.deleteProduct(item.id);
+            if (!res.ok) return showMsg("admin-message", res.error, "error");
+            renderAdminList();
+          }
+        });
+
+        list.appendChild(row);
+      });
+    }
+
+    async function renderAdminOrders() {
+      const list = document.getElementById("admin-orders-list");
+      const orders = await LocalDB.getAllOrders();
+      const displayCurrency = LocalDB.getCurrency();
+      list.innerHTML = "";
+
+      if (orders.length === 0) {
+        list.innerHTML = `<p class="subtitle" style="margin: 4px 0;">No customer orders yet.</p>`;
+        return;
+      }
+
+      const statuses = ["Awaiting Confirmation", "Placed", "Paid", "Processing", "Shipped", "Delivered", "Cancelled"];
+
+      orders.forEach((order) => {
+        const dateStr = new Date(order.createdAt).toLocaleString();
+        const itemsHtml = order.items
+          .map(
+            (i) =>
+              `<div style="font-size: 0.85rem; color: #cbd5e1;">${i.qty}x ${i.name} (Size ${i.size}) — ${LocalDB.formatMoney(i.price * i.qty, displayCurrency)}</div>`
+          )
+          .join("");
+
+        const optionsHtml = statuses
+          .map(
+            (st) =>
+              `<option value="${st}" ${order.status === st ? "selected" : ""}>${st}</option>`
+          )
+          .join("");
+
+        const row = document.createElement("div");
+        row.className = "admin-row";
+        row.style.flexDirection = "column";
+        row.style.alignItems = "stretch";
+        row.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 6px;">
+            <div>
+              <strong>${order.id}</strong>
+              <span style="font-size: 0.82rem; color: #94a3b8; margin-left: 8px;">${order.userName}${order.userEmail ? ` (${order.userEmail})` : ""}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 0.78rem; color: #94a3b8;">${dateStr}</span>
+              <select class="status-select" style="width: auto; padding: 5px 10px; font-size: 0.82rem; background: rgba(15, 23, 42, 0.8);">
+                ${optionsHtml}
+              </select>
+            </div>
+          </div>
+          <div style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px;">
+            ${order.paymentMethod || "Bank Transfer"}${order.paymentReference ? ` &bull; Ref: ${order.paymentReference}` : ""}
+          </div>
+          ${itemsHtml}
+          <div style="margin-top: 8px; text-align: right; font-size: 0.85rem; color: #94a3b8;">
+            ${order.subtotal !== undefined ? `Subtotal: ${LocalDB.formatMoney(order.subtotal, displayCurrency)} &bull; Tax &amp; Fees (10%): ${LocalDB.formatMoney(order.taxAndFees || 0, displayCurrency)}<br/>` : ""}
+            <span style="font-size: 1rem; font-weight: 700; color: #fb7185;">
+              Total: ${LocalDB.formatMoney(order.total, displayCurrency)}
+            </span>
+          </div>
+        `;
+
+        row.querySelector(".status-select").addEventListener("change", async (e) => {
+          const res = await LocalDB.updateOrderStatus(order.id, e.target.value);
+          if (res.ok) {
+            showMsg("admin-message", `Updated ${order.id} status to "${e.target.value}".`, "success");
+          } else {
+            showMsg("admin-message", res.error, "error");
+          }
+        });
+
+        list.appendChild(row);
+      });
+    }
+
+    (async function boot() {
+      await LocalDB.init();
+      const existing = LocalDB.getCurrentUser();
+      if (!existing) {
+        window.location.href = "signin.html";
+        return;
+      }
+
+      currentUser = existing;
+      updateCartBadge();
+      currencySelect.value = LocalDB.getCurrency();
+      checkoutCurrencySelect.value = LocalDB.getCurrency();
+      updateRateCaption();
+
+      document.getElementById("welcome-user").textContent =
+        `Signed in as ${currentUser.fullName} (${currentUser.role})`;
+      navBtns.admin.classList.toggle("hidden", currentUser.role !== "admin");
+
+      const params = new URLSearchParams(window.location.search);
+      const productId = params.get("product");
+      if (productId && LocalDB.getProductById(productId)) {
+        openProductPage(productId);
+      } else {
+        await navigate("home");
+      }
+    })();
+  </script>
+</body>
+</html>
